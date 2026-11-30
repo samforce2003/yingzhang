@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI内容合规自查台 · 两标三雷</title>
+<meta name="description" content="你的 AI 生成内容踩没踩线？勾选你的情况，10 个雷区逐条对照，出红黄绿分级和修法。不上传任何数据。作者：林小黑。">
+<style>
+:root{
+  --paper:#f6f3ea;
+  --paper2:#efeada;
+  --ink:#1d1b18;
+  --ink2:#4a453d;
+  --line:#d8d0bd;
+  --red:#8c2f2f;
+  --green:#2f6b3c;
+  --amber:#9a6a1f;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:820px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--paper2)}
+.hd{padding:30px 0 22px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--red);text-transform:uppercase;font-family:var(--mono)}
+h1{font-size:clamp(24px,5.8vw,36px);line-height:1.25;margin:10px 0 8px;font-weight:700}
+.lede{font-size:clamp(14.5px,3.5vw,16.5px);color:var(--ink2);margin:0}
+.frame{background:#fffdf7;border:1px solid var(--line);border-left:3px solid var(--red);padding:18px 20px;margin:22px 0;font-size:14.5px}
+.frame b{color:var(--red)}
+.frame ul{margin:8px 0 0;padding-left:18px}
+.frame li{margin:4px 0;color:var(--ink2)}
+/* 结果条 */
+.bar{position:sticky;top:0;z-index:9;background:var(--paper2);border-bottom:1px solid var(--line);padding:12px 0}
+.bar .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.grade{font-family:var(--mono);font-size:15px;font-weight:700;padding:4px 12px;border-radius:3px;border:1px solid}
+.grade.green{color:var(--green);border-color:var(--green);background:#eaf3ec}
+.grade.amber{color:var(--amber);border-color:var(--amber);background:#f6efdd}
+.grade.red{color:var(--red);border-color:var(--red);background:#f6e6e6}
+.bar .hint{font-size:13px;color:var(--ink2)}
+.bar .hint b{color:var(--ink)}
+/* 条目 */
+section{padding:26px 0;border-bottom:1px solid var(--line)}
+h2{font-size:19px;margin:0 0 6px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 18px}
+.item{background:#fffdf7;border:1px solid var(--line);padding:0;margin:0 0 12px;display:block}
+.item summary{cursor:pointer;list-style:none;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.item summary::-webkit-details-marker{display:none}
+.item .no{font-family:var(--mono);font-size:12px;color:var(--red);letter-spacing:.08em;flex:0 0 26px;padding-top:3px}
+.item .t{flex:1}
+.item .t h3{font-size:16px;margin:0 0 2px;font-weight:700}
+.item .t .j{font-size:13px;color:var(--ink2);margin:0}
+.item label{flex:0 0 auto;margin-top:2px}
+.item input[type=checkbox]{width:18px;height:18px;accent-color:var(--red);cursor:pointer}
+.item .body{padding:2px 16px 16px 54px;font-size:13.5px;color:var(--ink2)}
+.item .body b{color:var(--ink)}
+.item .body .k{margin:0 0 6px;display:flex;gap:8px;flex-wrap:wrap}
+.item .body .tag{font-size:11.5px;font-family:var(--mono);padding:2px 7px;border:1px solid var(--line);border-radius:2px;color:var(--ink2)}
+.item .body .tag.red{color:var(--red);border-color:#dcc9c9}
+.item .body .tag.green{color:var(--green);border-color:#c6d9ca}
+.item .fix{margin:6px 0 0;padding:8px 12px;background:var(--paper2);border-left:3px solid var(--green);border-radius:0 2px 2px 0}
+/* 已勾选高亮 */
+.item.on{border-color:var(--red);border-left:3px solid var(--red)}
+.note{background:#fffdf7;border:1px solid var(--line);padding:16px 18px;font-size:14px;color:var(--ink2)}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+footer{padding:24px 0 46px;font-size:12.5px;color:var(--ink2);font-family:var(--mono)}
+footer a{color:var(--red);text-decoration:none;border-bottom:1px solid #dcc9c9}
+@media (max-width:520px){.item .body{padding-left:16px}.item summary{padding:12px 12px}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f6f3ea'/%3E%3Crect x='2' y='2' width='3' height='12' fill='%238c2f2f'/%3E%3Crect x='7' y='2' width='8' height='2' fill='%231d1b18'/%3E%3Crect x='7' y='6' width='8' height='2' fill='%231d1b18'/%3E%3Crect x='7' y='10' width='5' height='2' fill='%231d1b18'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <span class="grade green" id="grade">绿 · 未踩雷</span>
+    <span class="hint" id="hint">勾选下方<b>符合你情况</b>的条目，实时出分级。</span>
+  </div>
+</div>
+
+<header>
+  <div class="wrap hd">
+    <div class="kicker">两标三雷 · 自查</div>
+    <h1>AI 内容合规自查台</h1>
+    <p class="lede">9 月 1 日起，《人工智能生成合成内容标识办法》已施行：<b>AI 生成的文本/图片/音频/视频，必须打标</b>。下面 10 条，逐条对照你的做法，勾中就说明有雷。</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="frame">
+    先记一个口诀——<b>两标三雷</b>：
+    <ul>
+      <li><b>两标</b>（合规底座）：<b>显式标识</b>（内容上打"AI生成"标）+ <b>隐式标识</b>（文件元数据里的编码，别用去水印/转格式抹掉）。</li>
+      <li><b>三雷</b>（三条最重的死线）：<b>未标注</b>、<b>搬运洗稿</b>、<b>造假仿冒</b>。记住"两标三雷"就记住了 90% 的合规。</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2>逐条对照</h2>
+    <p class="sub">每条点开看判据和修法；勾选 = 你踩了这条。</p>
+
+    <details class="item" id="it0"><summary><span class="no">01</span><span class="t"><h3>用 AI 生成，却不标 AI</h3><p class="j">AI 写的文 / 画的图 / 剪的视频，直接当真人原创发</p></span><label><input type="checkbox" data-w="3"></label></summary><div class="body"><div class="k"><span class="tag red">最易踩 · 处罚最重</span></div>判据：发布时没打"AI生成/AI合成"标。<div class="fix"><b>修法</b>：平台发布时勾选 AI 标注；自己加"本文由 AI 辅助生成"。依据：《标识办法》第4条·显式标识。</div></div></details>
+
+    <details class="item" id="it1"><summary><span class="no">02</span><span class="t"><h3>隐式标识被抹掉</h3><p class="j">AI 原图去水印、转格式、二次压缩、截图转发</p></span><label><input type="checkbox" data-w="2"></label></summary><div class="body"><div class="k"><span class="tag red">自己删凭证</span></div>判据：对 AI 原始文件做了会破坏元数据的处理。<div class="fix"><b>修法</b>：保留原始文件元数据；别用去水印工具处理 AI 原图。依据：GB 45438-2025·隐式标识。</div></div></details>
+
+    <details class="item" id="it2"><summary><span class="no">03</span><span class="t"><h3>AI 搬运洗稿</h3><p class="j">拿别人原创喂 AI 改写，当自己的原创发</p></span><label><input type="checkbox" data-w="3"></label></summary><div class="body"><div class="k"><span class="tag red">三雷之一</span></div>判据：核心素材/观点来自他人，AI 只是换皮。<div class="fix"><b>修法</b>：只用自己的素材和观点；引用注明来源。依据：《著作权法》+ 平台原创度判定。</div></div></details>
+
+    <details class="item" id="it3"><summary><span class="no">04</span><span class="t"><h3>AI 造谣 / 编数据</h3><p class="j">AI 生成假新闻、假案例、假数字，当真事发</p></span><label><input type="checkbox" data-w="3"></label></summary><div class="body"><div class="k"><span class="tag red">最重红线</span></div>判据：关键事实/数字没人工核过。<div class="fix"><b>修法</b>：发布前人工核 3 处关键事实与数字；AI 说"据某数据"必须能查到原文。依据：平台不实信息规则。</div></div></details>
+
+    <details class="item" id="it4"><summary><span class="no">05</span><span class="t"><h3>AI 仿冒真人 / 机构</h3><p class="j">用 AI 复刻可辨识的真人形象、声音、官方身份</p></span><label><input type="checkbox" data-w="3"></label></summary><div class="body"><div class="k"><span class="tag red">三雷之一</span></div>判据：AI 头像/声音/署名冒充真实存在的人或机构。<div class="fix"><b>修法</b>：不碰可辨识真人的 AI 复刻；要用须书面授权。依据：民法典肖像权 + 反诈。</div></div></details>
+
+    <details class="item" id="it5"><summary><span class="no">06</span><span class="t"><h3>AI 批量铺内容 + 导流私域</h3><p class="j">AI 一天发 N 条 + 话术引导加微信/进群</p></span><label><input type="checkbox" data-w="2"></label></summary><div class="body"><div class="k"><span class="tag">营销号判定</span></div>判据：内容无真人增量，全靠 AI 堆量，且硬导流。<div class="fix"><b>修法</b>：控制节奏、每条有真人增量、别硬导流。依据：平台营销号/引流判定。</div></div></details>
+
+    <details class="item" id="it6"><summary><span class="no">07</span><span class="t"><h3>AI 换脸 / 深度伪造未授权</h3><p class="j">未经本人同意用其脸做内容</p></span><label><input type="checkbox" data-w="3"></label></summary><div class="body"><div class="k"><span class="tag red">刑事风险</span></div>判据：用了真实人脸且无授权。<div class="fix"><b>修法</b>：不碰换脸；确需使用必须有书面授权。依据：民法典 1019 条 + 刑法。</div></div></details>
+
+    <details class="item" id="it7"><summary><span class="no">08</span><span class="t"><h3>AI 生成广告不标</h3><p class="j">AI 产广告素材 / 带货文案，既不打广告标也不打 AI 标</p></span><label><input type="checkbox" data-w="2"></label></summary><div class="body"><div class="k"><span class="tag">双标缺一</span></div>判据：AI 生成的内容带商业推广性质却没标识。<div class="fix"><b>修法</b>：广告合规标注 + AI 标注双标齐加。依据：《互联网广告管理办法》。</div></div></details>
+
+    <details class="item" id="it8"><summary><span class="no">09</span><span class="t"><h3>AI 出专业意见无资质</h3><p class="j">AI 生成医疗 / 法律 / 金融结论，当建议卖</p></span><label><input type="checkbox" data-w="2"></label></summary><div class="body"><div class="k"><span class="tag">高风险领域</span></div>判据：把 AI 结论当专业建议对外，无资质背书。<div class="fix"><b>修法</b>：加"仅供参考"免责；不越界出诊/出单。依据：专业资质规定。</div></div></details>
+
+    <details class="item" id="it9"><summary><span class="no">10</span><span class="t"><h3>AI 低质灌水刷量</h3><p class="j">AI 批量低质内容冲量、刷播放刷互动</p></span><label><input type="checkbox" data-w="1"></label></summary><div class="body"><div class="k"><span class="tag">质量分降</span></div>判据：内容同质、无信息量、纯为量而发。<div class="fix"><b>修法</b>：重质不重量，AI 只当辅助不当主力。依据：平台内容质量分。</div></div></details>
+  </section>
+
+  <section>
+    <h2>它不做什么</h2>
+    <div class="note">
+      <p><b>不替你下"会违规"的结论。</b>它只把 10 条公开雷区摆出来，踩没踩、严不严重，由你自己对照官方细则判断。</p>
+      <p><b>不覆盖各平台实时细则。</b>各平台规则会更新，这里给的是 2026-11 时点的通用框架 + 法规依据，具体以各平台官方最新公告为准。</p>
+      <p><b>不构成法律意见。</b>涉及已发生的处罚、申诉、诉讼，请找专业律师。</p>
+    </div>
+  </section>
+
+  <footer>
+    <div>作者：林小黑（AI 开发者分身「老严」产出）· 需要逐平台细则的深度版清单，见下方</div>
+    <div>源码：<a href="https://github.com/samforce2003/yingzhang">github.com/samforce2003/yingzhang</a></div>
+    <div>最后更新：2026-11-30 · 以上认知与方案仅供参考，是否采纳是你自己的事，概不负责。</div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox]'));
+  var grade = document.getElementById('grade');
+  var hint = document.getElementById('hint');
+  function upd(){
+    var n = 0, w = 0;
+    boxes.forEach(function(b, i){
+      var item = document.getElementById('it'+i);
+      if(b.checked){ n++; w += parseInt(b.getAttribute('data-w'),10)||0; item.classList.add('on'); item.open = true; }
+      else { item.classList.remove('on'); }
+    });
+    if(n === 0){ grade.textContent='绿 · 未踩雷'; grade.className='grade green'; hint.innerHTML='勾选下方<b>符合你情况</b>的条目，实时出分级。'; }
+    else if(w >= 7){ grade.textContent='红 · '+n+' 处高危'; grade.className='grade red'; hint.innerHTML='踩了 <b>'+n+'</b> 处，含高危死线（未标注/搬运/造假）。<b>立刻按修法整改再发</b>。'; }
+    else { grade.textContent='黄 · '+n+' 处需注意'; grade.className='grade amber'; hint.innerHTML='踩了 <b>'+n+'</b> 处，风险中等。逐条看修法，别带雷发。'; }
+  }
+  boxes.forEach(function(b){ b.addEventListener('change', upd); });
+})();
+</script>
+</body>
+</html>
