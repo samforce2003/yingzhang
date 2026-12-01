@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>机器味诊所 · 发帖规律诊断 + 结构件重复率</title>
+<meta name="description" content="被平台限流，不知道自己哪条露了机器马脚？贴进你的发帖时刻和标题，看分钟级规律、间隔均匀度、结构件重复率。不上传数据，断网可用。作者：林小黑。">
+<style>
+:root{
+  --paper:#f6f3ea; --paper2:#efeada; --ink:#1d1b18; --ink2:#4a453d;
+  --line:#d8d0bd; --red:#8c2f2f; --green:#2f6b3a; --amber:#9a6a18;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.7;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+header{border-bottom:1px solid var(--line);background:var(--paper2)}
+.hd{padding:30px 0 22px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--red);text-transform:uppercase;font-family:var(--mono)}
+h1{font-size:clamp(24px,5.8vw,36px);line-height:1.22;margin:9px 0 8px;letter-spacing:.01em;font-weight:700}
+.lede{font-size:clamp(14.5px,3.5vw,16.5px);color:var(--ink2);margin:0}
+.meta{margin-top:14px;font-size:12.5px;color:var(--ink2);font-family:var(--mono);line-height:2}
+.meta span{white-space:nowrap}
+.meta i{font-style:normal;color:var(--line);margin:0 8px}
+main{padding:26px 0 10px}
+.tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.tabs button{appearance:none;border:1px solid var(--line);background:#fffdf7;color:var(--ink2);font-size:14px;padding:8px 16px;border-radius:4px;cursor:pointer;font-family:inherit}
+.tabs button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.panel{display:none}
+.panel.on{display:block}
+label{font-size:13.5px;font-weight:600;display:block;margin:0 0 6px;color:var(--ink)}
+textarea{width:100%;min-height:130px;border:1px solid var(--line);background:#fffdf7;color:var(--ink);font-family:var(--mono);font-size:13.5px;line-height:1.6;padding:12px;border-radius:4px;resize:vertical}
+textarea:focus{outline:none;border-color:var(--red)}
+.hint{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
+.btnrow{margin:14px 0 4px;display:flex;gap:10px;flex-wrap:wrap}
+button.go{appearance:none;background:var(--red);color:#fff;border:0;font-size:14.5px;font-weight:600;padding:10px 20px;border-radius:4px;cursor:pointer;font-family:inherit}
+button.go:active{transform:translateY(1px)}
+button.ghost{appearance:none;background:transparent;border:1px solid var(--line);color:var(--ink2);font-size:13.5px;padding:9px 16px;border-radius:4px;cursor:pointer;font-family:inherit}
+.result{margin-top:18px}
+.scoreband{border:1px solid var(--line);border-left:4px solid var(--ink);background:#fffdf7;padding:16px 18px;border-radius:4px;margin-bottom:16px}
+.scoreband.red{border-left-color:var(--red)}
+.scoreband.amber{border-left-color:var(--amber)}
+.scoreband.green{border-left-color:var(--green)}
+.scoreband .big{font-size:30px;font-weight:700;font-family:var(--mono)}
+.scoreband .big .u{font-size:13px;font-weight:400;color:var(--ink2)}
+.scoreband .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:3px;margin-left:10px;vertical-align:middle}
+.tag.red{background:#f3d9d9;color:var(--red)}
+.tag.amber{background:#f3e6c9;color:var(--amber)}
+.tag.green{background:#d9ecd9;color:var(--green)}
+.scoreband .oneline{margin-top:8px;font-size:14.5px;color:var(--ink)}
+.dim{color:var(--ink2)}
+table{width:100%;border-collapse:collapse;margin:0 0 18px;font-size:13.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:12px;letter-spacing:.05em;color:var(--ink2);font-weight:600}
+td.flag{white-space:nowrap;font-weight:700}
+.f-red{color:var(--red)} .f-amber{color:var(--amber)} .f-green{color:var(--green)}
+.fix{background:#fffdf7;border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin:0 0 20px}
+.fix h4{margin:0 0 6px;font-size:15px}
+.fix p{margin:0;font-size:13.5px;color:var(--ink2)}
+.fix p b{color:var(--ink)}
+ul.fixlist{margin:8px 0 0;padding-left:18px}
+ul.fixlist li{font-size:13.5px;color:var(--ink2);margin:5px 0}
+ul.fixlist li b{color:var(--ink)}
+.mini{font-family:var(--mono);font-size:12px;color:var(--ink2)}
+.err{background:#f9e9e0;border:1px solid #e0b8a8;color:#7a2f1d;padding:10px 14px;border-radius:4px;font-size:13px;margin-bottom:12px}
+footer{padding:26px 0 44px;font-size:12.5px;color:var(--ink2);font-family:var(--mono)}
+footer a{color:var(--red);text-decoration:none;border-bottom:1px solid #dcc9c9}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f6f3ea'/%3E%3Crect x='2' y='2' width='3' height='12' fill='%238c2f2f'/%3E%3Crect x='7' y='2' width='8' height='2' fill='%231d1b18'/%3E%3Crect x='7' y='6' width='8' height='2' fill='%231d1b18'/%3E%3Crect x='7' y='10' width='5' height='2' fill='%231d1b18'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="kicker">机器味诊所 · 自查台</div>
+    <h1>被限流了，先查是不是自己露了机器马脚</h1>
+    <p class="lede">平台 4.4.3（批量、高频、机器发布）盯的不是「你写了啥」，是「你什么时候发的、发得多规律」。贴进你的发帖时刻和标题，看分钟级指纹、间隔均匀度、结构件重复率。</p>
+    <div class="meta">
+      <span>纯前端单页</span><i>·</i><span>数据不出浏览器</span><i>·</i><span>断网可用</span><i>·</i><span>不碰登录态</span><i>·</i><span>不替你下结论</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+  <div class="tabs">
+    <button id="tab1btn" class="on" onclick="switchTab(1)">① 发帖规律诊断</button>
+    <button id="tab2btn" onclick="switchTab(2)">② 结构件重复率</button>
+  </div>
+
+  <!-- Panel 1: posting pattern -->
+  <div class="panel on" id="panel1">
+    <label for="times">贴入你的发帖时刻（一行一条）</label>
+    <textarea id="times" placeholder="例：&#10;2026-10-22 15:04&#10;2026-10-23 15:06&#10;2026-10-24 15:05&#10;2026-10-26 15:04"></textarea>
+    <div class="hint">支持 <code>2026-10-22 15:04</code>、<code>10-22 15:04</code>、<code>10/22 15:04</code>、<code>15:04</code>（只有时刻也能查分钟指纹，但算不了间隔）。</div>
+    <div class="btnrow">
+      <button class="go" onclick="runTimes()">诊断</button>
+      <button class="ghost" onclick="loadSampleTimes()">填入样例（固定分钟发帖的号）</button>
+    </div>
+    <div class="result" id="timesResult"></div>
+  </div>
+
+  <!-- Panel 2: structure repetition -->
+  <div class="panel" id="panel2">
+    <label for="titles">贴入多篇标题 / 开头（一行一条，≥5 条更准）</label>
+    <textarea id="titles" placeholder="例：&#10;别再内耗了，其实你只是太累&#10;别再焦虑了，其实你只是没睡够&#10;别再自责了，其实你只是太要强"></textarea>
+    <div class="hint">查的是「结构件」重复——同一个句式换个词反复用，是机器批量做号最常见的指纹之一。</div>
+    <div class="btnrow">
+      <button class="go" onclick="runTitles()">查重复</button>
+      <button class="ghost" onclick="loadSampleTitles()">填入样例（同一句式反复用）</button>
+    </div>
+    <div class="result" id="titlesResult"></div>
+  </div>
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>作者：林小黑（AI 开发者分身「老严」产出）· 源码：<a href="https://github.com/samforce2003/yingzhang">github.com/samforce2003/yingzhang</a></div>
+    <div>本工具只做诊断、给修法，不碰登录态、不代发、不代运营。以上认知与方案仅供参考，是否采纳是你自己的事，概不负责。</div>
+  </div>
+</footer>
+
+<script>
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function switchTab(n){
+  for(var i=1;i<=2;i++){
+    $('panel'+i).className = (i===n)?'panel on':'panel';
+    $('tab'+i+'btn').className = (i===n)?'on':'';
+  }
+}
+
+/* ---------- Panel 1: posting pattern ---------- */
+
+function hasFullDate(s){
+  return /\d{4}[-\/]\d{1,2}[-\/]\d{1,2}/.test(s) || /\d{1,2}[-\/]\d{1,2}[-\/]\d{1,2}/.test(s);
+}
+
+function parseTime(s){
+  s = (s||'').trim();
+  if(!s) return null;
+  var m = s.match(/(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if(m){ var d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)); return isNaN(d.getTime())?null:d; }
+  m = s.match(/(\d{1,2})[-\/](\d{1,2})[\sT]+(\d{1,2}):(\d{2})/);
+  if(m){ var d2=new Date(2026,+m[1]-1,+m[2],+m[3],+m[4],0); return isNaN(d2.getTime())?null:d2; }
+  m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if(m){ return new Date(2026,0,1,+m[1],+m[2],0); }
+  return null;
+}
+
+function loadSampleTimes(){
+  $('times').value = "2026-10-22 15:04\n2026-10-23 15:06\n2026-10-24 15:05\n2026-10-26 15:04\n2026-10-27 15:03\n2026-10-28 15:05\n2026-10-29 15:04\n2026-10-30 15:06";
+}
+
+function runTimes(){
+  var raw = $('times').value;
+  var lines = raw.split(/\r?\n/).map(function(x){return x.trim()}).filter(Boolean);
+  var out = $('timesResult');
+  if(lines.length < 3){
+    out.innerHTML = '<div class="err">至少贴 3 条发帖时刻才够算；越多越准。</div>';
+    return;
+  }
+  var pts = [];
+  var errs = [];
+  for(var i=0;i<lines.length;i++){
+    var d = parseTime(lines[i]);
+    if(!d){ errs.push(lines[i]); continue; }
+    pts.push({d:d, h:d.getHours(), m:d.getMinutes(), full:hasFullDate(lines[i])});
+  }
+  if(pts.length < 3){
+    out.innerHTML = '<div class="err">解析不出足够的时刻（识别了 '+pts.length+' 条）。检查格式：<code>2026-10-22 15:04</code> 或 <code>15:04</code>。</div>';
+    return;
+  }
+  var total = pts.length;
+
+  // minute fingerprint
+  var minFreq = {};
+  pts.forEach(function(p){ minFreq[p.m] = (minFreq[p.m]||0)+1; });
+  var maxMin = 0, modeMin = null;
+  for(var k in minFreq){ if(minFreq[k] > maxMin){ maxMin = minFreq[k]; modeMin = +k; } }
+  var minConc = maxMin / total;                 // 最多分钟的占比
+  var nearCluster = 0;                          // 落在众数±1分钟内的占比
+  pts.forEach(function(p){ if(Math.abs(p.m - modeMin) <= 1) nearCluster++; });
+  var nearConc = nearCluster / total;
+  var mins = pts.map(function(p){return p.m;});
+  var minsMin = Math.min.apply(null,mins);
+  var minsMax = Math.max.apply(null,mins);
+  var minSpread = minsMax - minsMin;            // 分钟宽度（越窄越像定时）
+
+  // quarter-hour preference
+  var qh = 0;
+  pts.forEach(function(p){ if(p.m===0||p.m===15||p.m===30||p.m===45) qh++; });
+  var qhConc = qh / total;
+
+  // hour concentration
+  var hourFreq = {};
+  pts.forEach(function(p){ hourFreq[p.h] = (hourFreq[p.h]||0)+1; });
+  var hours = Object.keys(hourFreq).map(Number);
+  var maxHour = 0; for(var k in hourFreq){ if(hourFreq[k]>maxHour) maxHour=hourFreq[k]; }
+  var hourConc = maxHour / total;
+  var windowW = (hours.length>0)? (Math.max.apply(null,hours) - Math.min.apply(null,hours)) : 0;
+
+  // interval uniformity (only dated entries, sorted)
+  var dated = pts.filter(function(p){return p.full}).slice().sort(function(a,b){return a.d-b.d});
+  var intervals = [];
+  for(var j=1;j<dated.length;j++){
+    var hh = (dated[j].d - dated[j-1].d) / 3600000;
+    if(hh > 0) intervals.push(hh);
+  }
+  var cv = null, ivMean = null;
+  if(intervals.length >= 3){
+    var sum = intervals.reduce(function(a,b){return a+b},0);
+    ivMean = sum / intervals.length;
+    var variance = intervals.reduce(function(a,b){return a + (b-ivMean)*(b-ivMean)},0) / intervals.length;
+    var sd = Math.sqrt(variance);
+    cv = (ivMean > 0) ? sd/ivMean : 0;
+  }
+
+  // ---- scoring (0-100 machine-flavor) ----
+  var score = 0;
+  var flags = [];
+  // minute fingerprint: 窄窗口 > 同分钟 > 聚集
+  if(minSpread <= 4 && total >= 5){ score += 35; flags.push(['分钟窗口极窄','red','所有发帖的「分钟」挤在仅 '+minSpread+' 分钟宽的窗口里（:'+(minsMin<10?'0':'')+minsMin+' ~ :'+(minsMax<10?'0':'')+minsMax+'），这是定时排期最硬的指纹，真人发帖做不到。']); }
+  else if(minConc >= 0.4){ score += 40; flags.push(['分钟指纹重','red','有 '+Math.round(minConc*100)+'% 的发帖落在同一分钟（:'+(modeMin<10?'0':'')+modeMin+'），这是最典型的机器排期指纹。']); }
+  else if(nearConc >= 0.6){ score += 25; flags.push(['分钟聚集','amber','有 '+Math.round(nearConc*100)+'% 的发帖挤在 '+(modeMin-1)+'~'+(modeMin+1)+' 分这 3 分钟窗口里，像定时任务。']); }
+  else if(minConc >= 0.25){ score += 12; flags.push(['分钟略集中','amber','最多的一分钟占 '+Math.round(minConc*100)+'%，真人发帖通常更散。']); }
+  // quarter-hour
+  if(qhConc >= 0.6){ score += 20; flags.push(['整点/半点偏好','amber','有 '+Math.round(qhConc*100)+'% 的发帖卡在 :00/:15/:30/:45，像排期工具在跑。']); }
+  // hour concentration
+  if(hourConc >= 0.6){ score += 18; flags.push(['时段集中','amber','有 '+Math.round(hourConc*100)+'% 的发帖挤在同一小时段（'+maxHour+' 点），发布时段无波动。']); }
+  else if(windowW <= 3 && total >= 6){ score += 12; flags.push(['时段窗口窄','amber','所有发帖都集中在 '+windowW+' 小时窗口内，没有时间上的「人气」。']); }
+  // interval uniformity
+  if(cv !== null && cv < 0.25){ score += 22; flags.push(['间隔过于均匀','red','相邻发帖间隔的离散系数仅 '+(cv*100).toFixed(0)+'%（真人通常在 40% 以上），节奏像机器。']); }
+  else if(cv !== null && cv < 0.5){ score += 8; flags.push(['间隔略规律','amber','间隔离散系数 '+(cv*100).toFixed(0)+'%，偏规律但还不算死。']); }
+
+  if(score > 100) score = 100;
+
+  var band = score>=60 ? 'red' : (score>=30 ? 'amber' : 'green');
+  var bandTxt = score>=60 ? '机器味重' : (score>=30 ? '有嫌疑' : '无明显机器指纹');
+  var bandCls = score>=60 ? 'red' : (score>=30 ? 'amber' : 'green');
+
+  var html = '';
+  html += '<div class="scoreband '+bandCls+'"><div><span class="big">'+score+'<span class="u">/100 机器味指数</span></span><span class="tag '+bandCls+'">'+bandTxt+'</span></div>';
+  html += '<div class="oneline">共识别 '+total+' 条时刻'+(errs.length? '，<span class="dim">'+errs.length+' 条没解析出来</span>':'')+'。'+(flags.length? '命中 '+flags.length+' 条信号：':'没命中明显的机器指纹，这个号的发布行为看起来是真人。')+'</div></div>';
+
+  if(flags.length){
+    html += '<table><thead><tr><th style="width:110px">判据</th><th style="width:86px">等级</th><th>说明</th></tr></thead><tbody>';
+    flags.forEach(function(f){
+      html += '<tr><td>'+esc(f[0])+'</td><td class="flag f-'+f[1]+'">'+ (f[1]==='red'?'🔴 红':(f[1]==='amber'?'🟡 黄':'🟢 绿')) +'</td><td>'+esc(f[2])+'</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  // raw stats
+  html += '<div class="mini">参考数据：分钟众数 :'+(modeMin<10?'0':'')+modeMin+'（占 '+(minConc*100).toFixed(0)+'%）· 整点/半点占 '+(qhConc*100).toFixed(0)+'% · 最密小时 '+maxHour+' 点（占 '+(hourConc*100).toFixed(0)+'%）'+(cv!==null? ' · 间隔离散系数 '+(cv*100).toFixed(0)+'%（均值 '+ivMean.toFixed(1)+'h）':'（缺日期，未算间隔）')+'</div>';
+
+  // fixes
+  html += '<div class="fix"><h4>怎么改（按严重度从高到低）</h4><ul class="fixlist">';
+  if(score >= 60){
+    html += '<li><b>先随机化发帖分钟。</b>别再固定同一个分钟发；把「定时发布」改成「真人手动挑时间」，或至少把排期时间点打散到一天里不同的小时和分钟。</li>';
+    html += '<li><b>打破间隔均匀。</b>不要每天固定间隔发；隔几天空一天，隔几次晚几小时，让节奏有「人味」的毛边。</li>';
+  } else if(score >= 30){
+    html += '<li><b>把发帖时间打散。</b>避免总是同一小时、同一分钟、卡整点。挑几个「不像排期」的时间点（比如 17:23、21:47 这种）。</li>';
+  } else {
+    html += '<li><b>你暂时没明显的机器指纹。</b>保持「不规则」这个状态：别为了省事去上统一排期，那会把你自己变成机器。</li>';
+  }
+  html += '<li><b>节奏降下来。</b>批量号最容易死在「日更甚至多更」。真人号 2-3 天一篇是常态，慢一点反而更像人。</li>';
+  html += '</ul></div>';
+
+  out.innerHTML = html;
+}
+
+/* ---------- Panel 2: structure repetition ---------- */
+
+function loadSampleTitles(){
+  $('titles').value = "别再内耗了，其实你只是太累\n别再焦虑了，其实你只是没睡够\n别再自责了，其实你只是太要强\n别再讨好别人了，其实你只是缺爱\n别再硬撑了，其实你只是需要休息";
+}
+
+function runTitles(){
+  var raw = $('titles').value;
+  var lines = raw.split(/\r?\n/).map(function(x){return x.trim()}).filter(Boolean);
+  var out = $('titlesResult');
+  if(lines.length < 3){
+    out.innerHTML = '<div class="err">至少贴 3 条标题/开头；≥5 条更准。</div>';
+    return;
+  }
+  var n = lines.length;
+
+  // common prefix (2+ chars)
+  var pref = commonPrefix(lines);
+  var prefLen = pref.length;
+  var prefRatio = 0;
+  if(prefLen >= 2){
+    var c = 0; lines.forEach(function(l){ if(l.indexOf(pref)===0) c++; });
+    prefRatio = c / n;
+  }
+
+  // common suffix
+  var suf = commonSuffix(lines);
+  var sufRatio = 0;
+  if(suf.length >= 2){
+    var c2 = 0; lines.forEach(function(l){ if(l.length>=suf.length && l.slice(-suf.length)===suf) c2++; });
+    sufRatio = c2 / n;
+  }
+
+  // frame-word repetition: count lines containing each common frame
+  var frames = ['别再','其实','只是','为什么','一个','不是','而是','因为','所以','你','我','如何','别再','原来','真相','真正','永远','唯一','最','的'];
+  var frameCount = {};
+  var frameLines = {};
+  lines.forEach(function(l){
+    frames.forEach(function(f){
+      if(l.indexOf(f)>=0){ frameCount[f]=(frameCount[f]||0)+1; frameLines[f]=frameLines[f]||[]; frameLines[f].push(l); }
+    });
+  });
+
+  // identical structure detection: replace digits & strip tail punctuation, count exact dupes
+  var norm = lines.map(function(l){ return l.replace(/\d+/g,'#').replace(/[，。！？!?、…\s]+$/,''); });
+  var dup = {};
+  norm.forEach(function(x){ dup[x]=(dup[x]||0)+1; });
+  var maxDup = 0, dupSample = null;
+  for(var k in dup){ if(dup[k]>maxDup){ maxDup=dup[k]; dupSample=k; } }
+  var dupRatio = maxDup / n;
+
+  // score (0-100)
+  var score = 0;
+  var flags = [];
+  if(prefRatio >= 0.6){ score += 45; flags.push(['开头结构件相同','red',Math.round(prefRatio*100)+'% 的标题共用开头「'+esc(pref)+'」——同一个句式换个词反复用。']); }
+  else if(prefRatio >= 0.4){ score += 20; flags.push(['开头结构件偏高','amber',Math.round(prefRatio*100)+'% 的标题共用开头「'+esc(pref)+'」。']); }
+  if(sufRatio >= 0.6){ score += 30; flags.push(['结尾结构件相同','red',Math.round(sufRatio*100)+'% 的标题共用结尾「'+esc(suf)+'」。']); }
+  else if(sufRatio >= 0.4){ score += 15; flags.push(['结尾结构件偏高','amber',Math.round(sufRatio*100)+'% 的标题共用结尾「'+esc(suf)+'」。']); }
+  // top repeated frame word
+  var topFrame = null, topFrameC = 0;
+  for(var f in frameCount){ if(frameCount[f] > topFrameC){ topFrameC = frameCount[f]; topFrame = f; } }
+  if(topFrameC / n >= 0.6 && topFrame && topFrame!=='的'){ score += 25; flags.push(['高频框架词','amber','「'+esc(topFrame)+'」出现在 '+Math.round(topFrameC/n*100)+'% 的标题里，是统一模板的痕迹。']); }
+  if(dupRatio >= 0.5){ score += 20; flags.push(['近重复标题','red','有 '+Math.round(dupRatio*100)+'% 的标题归一化后完全一样（如「'+esc(dupSample)+'」），只换了个别数字。']); }
+
+  if(score > 100) score = 100;
+  var band = score>=60 ? 'red' : (score>=30 ? 'amber' : 'green');
+  var bandTxt = score>=60 ? '结构件重复重' : (score>=30 ? '有模板痕迹' : '结构件较散');
+  var bandCls = band;
+
+  var html = '';
+  html += '<div class="scoreband '+bandCls+'"><div><span class="big">'+score+'<span class="u">/100 结构件重复指数</span></span><span class="tag '+bandCls+'">'+bandTxt+'</span></div>';
+  html += '<div class="oneline">共 '+n+' 条。'+(flags.length? '命中 '+flags.length+' 条信号。':'没查出明显重复的结构件，标题/开头写得比较开。')+'</div></div>';
+
+  if(flags.length){
+    html += '<table><thead><tr><th style="width:120px">判据</th><th style="width:86px">等级</th><th>说明</th></tr></thead><tbody>';
+    flags.forEach(function(f){
+      html += '<tr><td>'+esc(f[0])+'</td><td class="flag f-'+f[1]+'">'+ (f[1]==='red'?'🔴 红':(f[1]==='amber'?'🟡 黄':'🟢 绿')) +'</td><td>'+f[2]+'</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  html += '<div class="mini">参考数据：共用开头「'+esc(pref||'（无）')+'」（'+(prefRatio*100).toFixed(0)+'%）· 共用结尾「'+esc(suf||'（无）')+'」（'+(sufRatio*100).toFixed(0)+'%）· 最高频框架词「'+esc(topFrame||'（无）')+'」×'+topFrameC+'· 近重复率 '+(dupRatio*100).toFixed(0)+'%</div>';
+
+  html += '<div class="fix"><h4>怎么改</h4><ul class="fixlist">';
+  if(score >= 60){
+    html += '<li><b>换句式，别换词。</b>机器做号的通病是「一套句式配一叠词」。同一个意思，试着换成提问式、否定式、场景式、数字式四种不同开头。</li>';
+    html += '<li><b>标题先手写，再让 AI 扩写。</b>模板可以用于正文，但标题和开头这种「第一眼」结构件，真人手写的毛边比统一模板更扛得住风控。</li>';
+  } else if(score >= 30){
+    html += '<li><b>把共用开头/结尾打散。</b>至少把重复率压到 40% 以下；每 5 条里别超过 2 条用同一句式。</li>';
+  } else {
+    html += '<li><b>保持现状。</b>你的标题结构件比较散，说明写法有变化，这正是平台想要的「非机器」信号。</li>';
+  }
+  html += '<li><b>模板轮换。</b>准备 3-4 套开头模板轮着用，别一套用到底——这是 4.4.3 最容易抓的指纹之一。</li>';
+  html += '</ul></div>';
+
+  out.innerHTML = html;
+}
+
+function commonPrefix(arr){
+  if(!arr.length) return '';
+  var p = arr[0];
+  for(var i=1;i<arr.length;i++){
+    while(arr[i].indexOf(p)!==0 && p.length>0){ p = p.slice(0,-1); }
+    if(!p) break;
+  }
+  return p;
+}
+function commonSuffix(arr){
+  if(!arr.length) return '';
+  var s = arr[0];
+  for(var i=1;i<arr.length;i++){
+    while(s.length>0 && arr[i].slice(-s.length)!==s){ s = s.slice(1); }
+    if(!s) break;
+  }
+  return s;
+}
+</script>
+</body>
+</html>
