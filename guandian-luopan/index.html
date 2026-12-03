@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>观点罗盘 · 给结构，不给结论</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#171a23; --panel2:#1d2130; --line:#2a2f40;
+    --txt:#e8ebf2; --muted:#8b91a5; --accent:#4f8cff; --accent2:#7c5cff;
+    --sup:#3ecf8e; --opp:#ff5c7a; --mid:#f5b04c; --und:#8b91a5;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--txt); font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.6; padding-bottom:60px;}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 20px;}
+  header{text-align:center; padding:48px 0 28px;}
+  header h1{font-size:34px; letter-spacing:1px;}
+  header h1 .logo{background:linear-gradient(135deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  header .tagline{margin-top:10px; color:var(--muted); font-size:15px;}
+  header .tagline b{color:var(--accent); font-weight:600;}
+  .searchbar{display:flex; gap:10px; margin:26px auto 12px; max-width:640px;}
+  .searchbar input{flex:1; padding:14px 18px; border-radius:12px; border:1px solid var(--line); background:var(--panel); color:var(--txt); font-size:16px; outline:none;}
+  .searchbar input:focus{border-color:var(--accent);}
+  .searchbar button{padding:14px 26px; border-radius:12px; border:none; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-size:16px; font-weight:600; cursor:pointer;}
+  .chips{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px;}
+  .chip{padding:7px 15px; border-radius:20px; border:1px solid var(--line); background:var(--panel); color:var(--muted); cursor:pointer; font-size:13px;}
+  .chip:hover,.chip.on{border-color:var(--accent); color:var(--accent);}
+  .hint{text-align:center; color:var(--muted); font-size:12px; margin:4px 0 28px;}
+  .grid{display:grid; grid-template-columns:1fr; gap:22px;}
+  @media(min-width:900px){.grid{grid-template-columns:1.1fr 1fr;}}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:22px;}
+  .card h2{font-size:17px; margin-bottom:14px; display:flex; align-items:center; gap:8px;}
+  .card h2 .dot{width:9px; height:9px; border-radius:50%; display:inline-block;}
+  .muted{color:var(--muted); font-size:13px;}
+  /* 争议地图 */
+  .compass{width:100%; background:var(--panel2); border-radius:12px;}
+  .axis-label{fill:var(--muted); font-size:11px;}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:12px; color:var(--muted);}
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .legend i{width:10px; height:10px; border-radius:50%; display:inline-block;}
+  /* 立场分布条 */
+  .dist{display:flex; height:26px; border-radius:8px; overflow:hidden; margin:6px 0 10px;}
+  .dist div{display:flex; align-items:center; justify-content:center; color:#fff; font-size:12px; font-weight:600; transition:width .4s;}
+  .dist .s{background:var(--sup);} .dist .o{background:var(--opp);} .dist .m{background:var(--mid);} .dist .u{background:var(--und);}
+  /* 观点卡 */
+  .vcard{border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; background:var(--panel2);}
+  .vcard .top{display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;}
+  .tag{padding:2px 10px; border-radius:6px; font-size:12px; font-weight:600; color:#fff;}
+  .tag.support{background:var(--sup);} .tag.oppose{background:var(--opp);} .tag.middle{background:var(--mid);} .tag.undecided{background:var(--und);}
+  .stars{color:var(--mid); font-size:13px; letter-spacing:2px;}
+  .stars .off{color:#3a3f52;}
+  .vcard .claim{font-size:15px; margin-bottom:8px;}
+  .fl{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0;}
+  .fl span{font-size:12px; padding:2px 8px; border-radius:5px; background:rgba(255,92,122,.14); color:#ff8ba0; border:1px solid rgba(255,92,122,.3);}
+  .src{font-size:12px; color:var(--muted);}
+  /* 认知坑 */
+  .pitfall{list-style:none;}
+  .pitfall li{padding:9px 12px; margin-bottom:8px; border-left:3px solid var(--accent2); background:var(--panel2); border-radius:0 8px 8px 0; font-size:14px;}
+  /* 检测器 */
+  .detector textarea{width:100%; min-height:130px; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:var(--txt); font-size:14px; resize:vertical; outline:none; font-family:inherit;}
+  .detector textarea:focus{border-color:var(--accent);}
+  .detbtn{margin-top:10px; padding:11px 22px; border-radius:10px; border:none; background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; font-weight:600; cursor:pointer;}
+  .detect-res{margin-top:14px;}
+  .detect-res .line{font-size:13px; padding:6px 0; border-bottom:1px dashed var(--line);}
+  .detect-res .hit{color:#ff8ba0; font-weight:600;}
+  .detect-res .score{color:var(--sup); font-weight:600;}
+  .foot{margin-top:40px; text-align:center; color:var(--muted); font-size:12px;}
+  .loading{text-align:center; color:var(--muted); padding:30px;}
+  .sec{scroll-margin-top:20px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="logo">观点罗盘</span></h1>
+    <div class="tagline">把吵成一锅粥的话题，还原成一张<b>立场 × 证据</b>的争议地图 —— <b>给结构，不给结论</b></div>
+  </header>
+
+  <div class="searchbar">
+    <input id="topic" type="text" placeholder="输入一个有争议的话题，例如：AI 会取代程序员吗">
+    <button onclick="run()">分析</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="hint">演示样例为内置示意数据；上线后接入知乎热榜/搜索 API + LLM 实时观点聚类（见计划书）</div>
+
+  <div class="card" style="max-width:1080px; margin:0 auto 22px;">
+    <h2><span class="dot" style="background:var(--mid)"></span>自由分析：粘贴一段讨论，自动生成争议地图</h2>
+    <p class="muted" style="margin-bottom:10px;">把话题下的评论/回答按行粘贴（每行一条），本地启发式引擎提取立场、打证据分、扫逻辑谬误，实时建图。上线后这一步由 LLM 观点聚类接管，更准。</p>
+    <textarea id="paste" style="width:100%; min-height:110px; padding:14px; border-radius:12px; border:1px solid var(--line); background:var(--panel2); color:var(--txt); font-size:14px; resize:vertical; outline:none; font-family:inherit;" placeholder="例如：&#10;AI 迟早取代全部程序员，我认识的应届生都找不到工作&#10;取代的是「写代码」不是「解决问题」，工程师的核心价值不会被替代&#10;会用 AI 的程序员替代不会用的，这才是真相"></textarea>
+    <button class="detbtn" onclick="analyzeFree()">分析并建图</button>
+    <div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <label style="font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer; user-select:none;">
+        <input type="checkbox" id="llmMode" onchange="onLlmToggle()"> LLM 模式（DeepSeek 观点聚类，更准）
+      </label>
+      <span id="llmStatus" class="muted" style="font-size:12px;"></span>
+    </div>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="grid" id="detector-sec" style="display:none;">
+    <div class="card detector">
+      <h2><span class="dot" style="background:var(--accent2)"></span>逻辑谬误扫描（任意文本，本地实时跑）</h2>
+      <p class="muted" style="margin-bottom:10px;">粘贴任何一段观点/评论，秒出它踩了哪些认知坑 —— 这是「读结构」能力的可直接演示形态。</p>
+      <textarea id="free" placeholder="例如：所有人都知道 AI 迟早会取代全部工作，那些说不会的人不是蠢就是装睡，等失业潮来了他们就哭吧……"></textarea>
+      <button class="detbtn" onclick="detect()">扫描逻辑谬误</button>
+      <div class="detect-res" id="detect-res"></div>
+    </div>
+    <div class="card">
+      <h2><span class="dot" style="background:var(--accent)"></span>「给结构不给结论」意味着什么</h2>
+      <ul class="pitfall">
+        <li><b>不替你做决定</b>：只摆立场、证据、逻辑，谁对谁错你自己判断。</li>
+        <li><b>把情绪和事实分开</b>：Y 轴是证据强度，越往上越「讲理」，越往下越「讲情绪」。</li>
+        <li><b>标注每个论证的漏洞</b>：稻草人、以偏概全、诉诸权威……看清再信。</li>
+        <li><b>来源可查</b>：每条观点带出处，信不信你自己去核。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="foot">观点罗盘 · 知乎黑客松 S3「AI×知识与探索」赛道参赛作品（原型）<br>以上认知与方案仅供参考，是否采纳是你自己的事，概不负责。</div>
+</div>
+
+<script>
+/* ================= 演示数据（示意；上线后由知乎 API + LLM 生成） ================= */
+const DATA = {
+  "AI 会取代程序员吗": {
+    desc: "AI 编程工具爆发后，关于程序员是否会被替代的争论。",
+    views: [
+      {stance:"support", claim:"AI 已能完成大量基础编码，初级岗位需求确实在萎缩，这已是可观测的事实。", evidence:4, x:70, fallacies:[], source:"行业招聘数据（示例）", v:80},
+      {stance:"support", claim:"代码是 AI 最擅长的领域之一，因为它是结构化、可验证的文本。", evidence:4, x:78, fallacies:[], source:"技术社区主流观点（示例）", v:70},
+      {stance:"oppose", claim:"AI 替代的是「写代码」，不是「解决业务问题」，后者才是一个工程师的核心价值。", evidence:5, x:-55, fallacies:[], source:"资深工程师访谈（示例）", v:90},
+      {stance:"oppose", claim:"历史上每次自动化都喊「失业潮」，结果岗位总量反而增加了。", evidence:3, x:-65, fallacies:["类比不当"], source:"经济学史观（示例）", v:60},
+      {stance:"middle", claim:"不会整体取代，但会重新定价：会用 AI 的程序员替代不会用的。", evidence:4, x:10, fallacies:[], source:"行业报告（示例）", v:85},
+      {stance:"support", claim:"我身边的应届生都找不到工作，这不是取代是什么？", evidence:1, x:85, fallacies:["以偏概全","诉诸情感"], source:"匿名用户（示例）", v:40},
+      {stance:"oppose", claim:"专家都说了，AI 是助手不是替代者，所以根本不用担心。", evidence:2, x:-80, fallacies:["诉诸权威","稻草人"], source:"自媒体引用（示例）", v:35},
+      {stance:"undecided", claim:"取决于行业和岗位类型，泛泛说「取代」或「不取代」都太绝对。", evidence:3, x:0, fallacies:[], source:"中立评论（示例）", v:50}
+    ],
+    pitfalls:[
+      "「取代」被混用了两个含义：取代「写代码」≠ 取代「程序员」这个职业，多数争论是在各说各话。",
+      "两边都在用情绪案例（我朋友/专家说）替代统计证据，Y 轴普遍偏低。",
+      "真正的分歧点在「重新定价」而非「是否消失」，但这个中间立场的声音最小。"
+    ]
+  },
+  "预制菜该不该进校园": {
+    desc: "关于预制菜进入中小学食堂的争议。",
+    views: [
+      {stance:"oppose", claim:"孩子处在发育期，长期吃工业化预制菜的营养与食品安全风险不可接受。", evidence:3, x:-70, fallacies:["诉诸情感"], source:"家长观点（示例）", v:88},
+      {stance:"support", claim:"正规预制菜工厂的卫生标准高于多数学校后厨，监管更容易。", evidence:4, x:65, fallacies:[], source:"行业标准对比（示例）", v:70},
+      {stance:"oppose", claim:"教育部已明确「预制菜不宜推广进校园」，说明官方也存疑。", evidence:4, x:-75, fallacies:[], source:"教育部表态（示例）", v:82},
+      {stance:"support", claim:"不用预制菜，很多学校根本开不起饭，成本是硬约束。", evidence:4, x:60, fallacies:[], source:"成本测算（示例）", v:65},
+      {stance:"middle", claim:"问题不在「预制」二字，而在「谁生产、谁监管、怎么标注」。", evidence:5, x:8, fallacies:[], source:"食品科学从业者（示例）", v:90},
+      {stance:"oppose", claim:"一想到孩子天天吃冷冻加热的菜我就心疼，坚决反对！", evidence:1, x:-88, fallacies:["诉诸情感","无证断言"], source:"匿名用户（示例）", v:45},
+      {stance:"support", claim:"发达国家食堂预制菜很普遍，我们为什么不行？", evidence:2, x:72, fallacies:["类比不当","以偏概全"], source:"网络评论（示例）", v:38},
+      {stance:"undecided", claim:"支持有条件开放+强制标注，但「完全禁止」和「全面放开」都太极端。", evidence:4, x:0, fallacies:[], source:"公共政策研究者（示例）", v:58}
+    ],
+    pitfalls:[
+      "「预制菜」被当成了一个整体标签，实际风险取决于具体品类（净菜/半成品/即热）和供应链，一刀切讨论没有意义。",
+      "情绪牌（孩子健康）与事实牌（监管/成本）各说各话，缺乏同一标准下的对话。",
+      "最有信息量的「中间派」主张（分类监管+强制标注）被两极化情绪淹没了。"
+    ]
+  },
+  "学历正在贬值吗": {
+    desc: "关于学历含金量下降与「读书无用论」的争论。",
+    views: [
+      {stance:"support", claim:"扩招后高等教育毛入学率超 60%，稀缺性大幅下降，学历信号在贬值。", evidence:4, x:68, fallacies:[], source:"教育统计数据（示例）", v:75},
+      {stance:"oppose", claim:"学历贬值是错觉：高学历群体的收入与失业率仍然显著优于低学历群体。", evidence:5, x:-60, fallacies:[], source:"劳动力市场数据（示例）", v:85},
+      {stance:"support", claim:"我研究生毕业投了 100 份简历没回音，学历还有什么用？", evidence:1, x:80, fallacies:["以偏概全","幸存者偏差"], source:"匿名用户（示例）", v:42},
+      {stance:"oppose", claim:"把「学历贬值」挂在嘴边的，多半是拿学历当万能门票的。", evidence:2, x:-70, fallacies:["人身攻击"], source:"网络评论（示例）", v:33},
+      {stance:"middle", claim:"学历的「绝对收益」在下降，但「相对收益」（相比没学历）仍为正且稳定。", evidence:5, x:5, fallacies:[], source:"经济学研究（示例）", v:88},
+      {stance:"undecided", claim:"分专业看才有意义：热门工科与冷门文科的贬值速度完全不同。", evidence:4, x:-5, fallacies:[], source:"专业就业报告（示例）", v:60},
+      {stance:"support", claim:"大家都不读书了，说明大家都用脚投票了。", evidence:1, x:75, fallacies:["无证断言","循环论证"], source:"网络评论（示例）", v:30},
+      {stance:"oppose", claim:"招聘依然卡学历，所以学历根本没贬值。", evidence:3, x:-75, fallacies:["以偏概全"], source:"求职者观察（示例）", v:52}
+    ],
+    pitfalls:[
+      "「贬值」缺定义：是相对过去（纵向）还是相对他人（横向）？两个维度结论不同。",
+      "用个体案例（我投了100份）替代群体统计，是典型幸存者偏差。",
+      "「学历回报」要拆成「平均回报」和「边际回报」看，混在一起就吵不清。"
+    ]
+  }
+};
+
+/* ================= 立场/证据 → 争议地图 ================= */
+const STANCE_COLOR = {support:"#3ecf8e", oppose:"#ff5c7a", middle:"#f5b04c", undecided:"#8b91a5"};
+const STANCE_LABEL = {support:"支持", oppose:"反对", middle:"中间", undecided:"观望"};
+
+function run(){
+  const q = document.getElementById('topic').value.trim();
+  const key = Object.keys(DATA).find(k => q.includes(k) || k.includes(q)) || Object.keys(DATA)[0];
+  document.getElementById('topic').value = key;
+  render(key);
+  document.getElementById('detector-sec').style.display = 'grid';
+}
+
+function render(key){ renderData(key, DATA[key]); }
+
+function renderData(key, d){
+  const vs = d.views;
+  // 立场分布计数
+  const cnt = {support:0, oppose:0, middle:0, undecided:0};
+  vs.forEach(v => cnt[v.stance]++);
+  const total = vs.length;
+  // SVG 争议地图
+  const W=460, H=340, pad=46;
+  const cx=W/2, cy=H/2;
+  // 坐标映射：x(-100..100) -> pad..W-pad ; y(证据0..5 -> 0..100) 反轴（高在上）
+  const mapX = x => pad + (x+100)/200*(W-2*pad);
+  const mapY = ev => (H-pad) - (ev/5)*(H-2*pad);
+  let dots = vs.map(v=>{
+    const px=mapX(v.x), py=mapY(v.evidence);
+    const r=4 + v.v/25;
+    return `<circle cx="${px}" cy="${py}" r="${r}" fill="${STANCE_COLOR[v.stance]}" opacity=".92">
+      <title>${STANCE_LABEL[v.stance]} · ${v.claim}</title></circle>`;
+  }).join('');
+  // 象限分隔线
+  const midX=mapX(0), midY=mapY(2.5);
+  const grid=`<line x1="${midX}" y1="${pad}" x2="${midX}" y2="${H-pad}" stroke="#2a2f40" stroke-dasharray="4 4"/>
+    <line x1="${pad}" y1="${midY}" x2="${W-pad}" y2="${midY}" stroke="#2a2f40" stroke-dasharray="4 4"/>`;
+  const ax=`<text x="${W-10}" y="${cy+4}" class="axis-label" text-anchor="end">支持 →</text>
+    <text x="${10}" y="${cy+4}" class="axis-label" text-anchor="start">← 反对</text>
+    <text x="${cx}" y="${16}" class="axis-label" text-anchor="middle">↑ 证据强（理性）</text>
+    <text x="${cx}" y="${H-6}" class="axis-label" text-anchor="middle">↓ 证据弱（情绪）</text>
+    <text x="${midX+4}" y="${midY-5}" class="axis-label">中立</text>`;
+
+  const distHtml = `<div class="dist">
+      <div class="s" style="width:${cnt.support/total*100}%">${cnt.support?('支持 '+cnt.support):''}</div>
+      <div class="o" style="width:${cnt.oppose/total*100}%">${cnt.oppose?('反对 '+cnt.oppose):''}</div>
+      <div class="m" style="width:${cnt.middle/total*100}%">${cnt.middle?('中间 '+cnt.middle):''}</div>
+      <div class="u" style="width:${cnt.undecided/total*100}%">${cnt.undecided?('观望 '+cnt.undecided):''}</div>
+    </div>`;
+
+  // 观点卡按立场分组排序：支持/反对/中间/观望
+  const order = {support:0, oppose:1, middle:2, undecided:3};
+  const sorted = [...vs].sort((a,b)=>order[a.stance]-order[b.stance] || b.evidence-a.evidence);
+  const cards = sorted.map(v=>{
+    const stars = '★'.repeat(v.evidence) + '<span class="off">'+'★'.repeat(5-v.evidence)+'</span>';
+    const fl = v.fallacies.length ? `<div class="fl">${v.fallacies.map(f=>`<span>${f}</span>`).join('')}</div>` : '<div class="fl"></div>';
+    return `<div class="vcard">
+      <div class="top"><span class="tag ${v.stance}">${STANCE_LABEL[v.stance]}</span>
+      <span class="stars">${stars}</span><span class="muted">证据强度 ${v.evidence}/5</span></div>
+      <div class="claim">${v.claim}</div>
+      ${fl}<div class="src">来源：${v.source}</div>
+    </div>`;
+  }).join('');
+
+  const pitfalls = d.pitfalls.map(p=>`<li>${p}</li>`).join('');
+
+  document.getElementById('result').innerHTML = `
+  <div class="grid">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--accent)"></span>争议地图 ·「${key}」</h2>
+      <p class="muted" style="margin-bottom:6px;">${d.desc}</p>
+      <svg class="compass" viewBox="0 0 ${W} ${H}">${grid}${dots}${ax}</svg>
+      <div class="legend">
+        <span><i style="background:${STANCE_COLOR.support}"></i>支持</span>
+        <span><i style="background:${STANCE_COLOR.oppose}"></i>反对</span>
+        <span><i style="background:${STANCE_COLOR.middle}"></i>中间</span>
+        <span><i style="background:${STANCE_COLOR.undecided}"></i>观望</span>
+        <span>圆越大 = 该观点声量越高</span>
+      </div>
+      <h2 style="margin-top:18px;"><span class="dot" style="background:var(--mid)"></span>立场分布</h2>
+      ${distHtml}
+    </div>
+    <div class="card">
+      <h2><span class="dot" style="background:var(--accent2)"></span>各方观点（${total} 条 · 按立场聚类）</h2>
+      ${cards}
+    </div>
+  </div>
+  <div class="grid" style="margin-top:22px;">
+    <div class="card">
+      <h2><span class="dot" style="background:var(--opp)"></span>⚠️ 认知坑提示（自动归纳）</h2>
+      <ul class="pitfall">${pitfalls}</ul>
+    </div>
+  </div>`;
+}
+
+/* ================= 逻辑谬误扫描器（本地规则引擎，任意文本可用） ================= */
+const RULES = [
+  {name:"以偏概全", re:/所有|全都|全都|没有一个|没有一个|全是|都是|总是|从来|永远|每个人|没人/g},
+  {name:"诉诸权威", re:/专家|权威|官方说|名人|大佬|院士|某某说|大家都说/g},
+  {name:"诉诸情感", re:/寒心|愤怒|可怕|恐怖|泪目|心疼|不寒而栗|心寒|恶心|绝望|悲哀|可怜/g},
+  {name:"滑坡论证", re:/迟早|最终会|最后就会|一步步|迟早会|接下来就会|总有一天|再过几年/g},
+  {name:"人身攻击", re:/脑残|傻子|蠢|无知|智商|杠精|白痴|傻子|井蛙|二极管/g},
+  {name:"虚假二分", re:/要么.{0,8}要么|不是.{0,8}就是|只有.{0,8}才能|非黑即白|不.{0,6}就是.{0,6}装|除了.{0,6}没有别的/g},
+  {name:"无证断言", re:/众所周知|显然|毫无疑问|肯定|必然|绝对是|明摆着|不用怀疑|谁都懂/g},
+  {name:"幸存者偏差", re:/我认识|我朋友|我同学|我身边的|我亲戚|我隔壁|我亲眼|我见过/g},
+  {name:"循环论证", re:/因为.{0,20}所以.{0,10}因为|之所以.{0,20}是因为/g},
+  {name:"稻草人", re:/你说的是|你以为|你的意思是|说白了就是|不就是想说/g}
+];
+
+function detect(){
+  const txt = document.getElementById('free').value.trim();
+  if(!txt){ document.getElementById('detect-res').innerHTML='<div class="muted">请先粘贴一段文本。</div>'; return; }
+  const hits = [];
+  RULES.forEach(r=>{
+    const m = txt.match(r.re);
+    if(m && m.length){ hits.push({name:r.name, count:m.length, sample:m[0]}); }
+  });
+  // 证据强度粗略打分
+  let score = 0;
+  if(/\d+%|\d+倍|\d+人|\d+亿|\d+万|20\d\d年|数据|统计|报告|研究/.test(txt)) score += 2;
+  if(/因为|所以|因此|导致|证据|实验|样本|对照/.test(txt)) score += 1;
+  if(/肯定|绝对|必然|一定|毫无疑问/.test(txt)) score -= 1;
+  if(hits.some(h=>["诉诸情感","人身攻击"].includes(h.name))) score -= 1;
+  score = Math.max(0, Math.min(5, 2 + score));
+
+  const hitHtml = hits.length
+    ? hits.map(h=>`<div class="line"><span class="hit">⚠ ${h.name}</span> ×${h.count}（例：「${h.sample}」）</div>`).join('')
+    : '<div class="line" style="color:var(--sup)">未命中常见谬误模式（但不代表没有，机器只能扫表层）</div>';
+
+  document.getElementById('detect-res').innerHTML = `
+    <div class="line">文本长度 ${txt.length} 字 · 命中谬误 ${hits.length} 类</div>
+    ${hitHtml}
+    <div class="line" style="margin-top:6px;">证据强度（启发式）评分：<span class="score">${'★'.repeat(score)}${'<span class="off">'+'★'.repeat(5-score)+'</span>'}</span> ${score}/5</div>
+    <div class="muted" style="margin-top:8px;">注：这是「给结构」不是「给判决」——扫描结果帮你审视论证，不替你下结论。</div>`;
+}
+
+/* ================= 自由分析：立场判定 + 自动建图（本地启发式，LLM 版更准） ================= */
+function stanceOf(t){
+  const sup = /支持|赞成|应该|必须|利好|有效|靠谱|同意|可以|建议|值得|能行|可行|推广|放开|允许/g;
+  const opp = /反对|抵制|不能|不行|危险|骗局|有害|垃圾|烂|取消|禁止|不敢|否决|滥用|危害|无脑|瞎|坚决不/g;
+  const mid = /观望|不好说|难说|不知道|待定|看情况|取决于|分情况|一方面|另一方面|中立|折中/g;
+  let s = (t.match(sup)||[]).length;
+  let o = (t.match(opp)||[]).length;
+  if(/(不|没|别|非).{0,2}(支持|赞成|靠谱|同意|可以|建议|有效|可行)/.test(t)) o += 2;   // 否定正向词 → 倾向反对
+  if(/(不|没|别).{0,2}(反对|抵制|危险|骗局|有害)/.test(t)) s += 2;                        // 否定负向词 → 倾向支持
+  if(s===0 && o===0 && mid.test(t)) return "undecided";
+  if(s>o) return "support";
+  if(o>s) return "oppose";
+  return "middle";
+}
+
+/* ================= LLM 模式（DeepSeek 观点聚类，前端直连） ================= */
+const LLM_ENDPOINT = "https://api.deepseek.com/v1/chat/completions";
+const LLM_MODEL = "deepseek-chat";
+const LLM_PROMPT = `你是观点结构分析器。读下面这段讨论文本，输出一个 JSON（不要 markdown 代码块、不要任何解释，只输出 JSON）：
+{
+  "stances": [ {"text": "立场简述", "side": "支持/反对/中立", "evidence": ["证据1","证据2"], "evidence_score": 1} ],
+  "fallacies": [ {"type": "以偏概全/人身攻击/虚假二分/滑坡/诉诸权威/诉诸情感/无证断言/其他", "quote": "原文片段"} ],
+  "summary": "一句话概括这场讨论的结构"
+}
+要求：side 只能是 支持/反对/中立；evidence_score 是 1-5 整数；fallacies 没有就输出 []；text 控制在 40 字内；只输出 JSON。
+
+讨论文本：
+`;
+
+function getKey(){
+  return new URLSearchParams(location.search).get('key') || '';
+}
+
+function onLlmToggle(){
+  const on = document.getElementById('llmMode').checked;
+  const key = getKey();
+  const st = document.getElementById('llmStatus');
+  if(!on){ st.textContent = '已切回本地启发式引擎（离线，无需 key）'; return; }
+  if(!key){ st.textContent = '⚠ 未检测到 key（URL 需带 ?key=xxx 注入），将自动回退本地引擎'; st.style.color='var(--opp)'; }
+  else { st.textContent = '✅ 已检测到 key，分析将走 DeepSeek'; st.style.color='var(--sup)'; }
+}
+
+function stripFence(s){
+  let t = (s||'').trim();
+  t = t.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  const m = t.match(/\{[\s\S]*\}/);
+  return m ? m[0] : t;
+}
+
+/* ---- 长文本分块 + 去重合并（与 tools/guanluo_cluster.py v3 同构，移植成前端 JS） ---- */
+const MAX_CHUNK = 1200;
+const MAX_STANCES = 10;
+const SIM_THRESHOLD = 0.62;
+
+function chunkTextJS(text){
+  const t = (text||'').trim();
+  if(t.length <= MAX_CHUNK) return [t];
+  const sentences = t.split(/(?<=[。！？!?；;\n])/);
+  const chunks = []; let cur = '';
+  for(const s of sentences){
+    if(cur.length + s.length > MAX_CHUNK && cur){ chunks.push(cur); cur = s; }
+    else cur += s;
+  }
+  if(cur.trim()) chunks.push(cur);
+  return chunks;
+}
+
+function normalizeJS(s){
+  return (s||'').toLowerCase().replace(/[\s，。！？、；：“”‘’（）()《》【】,.!?;:'"\-—_]+/g,'');
+}
+
+function bigramsJS(s){
+  const out = new Set();
+  for(let i=0;i<s.length-1;i++) out.add(s.slice(i,i+2));
+  return out;
+}
+
+function simJS(a,b){
+  const na = normalizeJS(a), nb = normalizeJS(b);
+  if(!na || !nb) return 0;
+  const ga = bigramsJS(na), gb = bigramsJS(nb);
+  if(!ga.size || !gb.size) return 0;
+  let inter = 0;
+  for(const x of ga) if(gb.has(x)) inter++;
+  const union = ga.size + gb.size - inter;
+  return union ? inter/union : 0;
+}
+
+function mergeStancesJS(stances){
+  const merged = [];
+  for(const s of stances){
+    if(!s || !s.text) continue;
+    const side = s.side || '中立';
+    let placed = false;
+    for(const m of merged){
+      if(m.side !== side) continue;
+      if(simJS(m.text, s.text) >= SIM_THRESHOLD){
+        m.evidence = Array.from(new Set((m.evidence||[]).concat(s.evidence||[])));
+        if((s.text||'').length > (m.text||'').length) m.text = s.text;
+        m.evidence_score = Math.max(m.evidence_score||1, s.evidence_score||1);
+        placed = true; break;
+      }
+    }
+    if(!placed) merged.push({text:s.text, side:side, evidence:Array.from(new Set(s.evidence||[])), evidence_score:s.evidence_score||1});
+  }
+  merged.sort((a,b)=>(b.evidence_score||1)-(a.evidence_score||1));
+  return merged.slice(0, MAX_STANCES);
+}
+
+function mergeFallaciesJS(fallacies){
+  const seen = new Set(); const out = [];
+  for(const f of fallacies){
+    if(!f) continue;
+    const key = (f.type||'其他') + '||' + (f.quote||'').trim();
+    if(seen.has(key)) continue;
+    seen.add(key); out.push(f);
+  }
+  return out;
+}
+
+async function llmCall(text){
+  const key = getKey();
+  if(!key) throw new Error('NO_KEY');
+  const resp = await fetch(LLM_ENDPOINT, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+    body: JSON.stringify({model:LLM_MODEL, messages:[{role:'user',content:LLM_PROMPT+text}], temperature:0.2, stream:false})
+  });
+  if(!resp.ok){
+    let detail='';
+    try{ detail = await resp.text(); }catch(e){}
+    throw new Error('HTTP '+resp.status+' '+detail.slice(0,200));
+  }
+  const data = await resp.json();
+  const raw = data.choices[0].message.content;
+  return JSON.parse(stripFence(raw));
+}
+
+// 语义级去重（LLM merge pass）：措辞不同、立场相同的条目再合并一次，失败退回字符合并结果
+async function mergeStancesSemanticJS(stances){
+  if(!stances || stances.length<=1) return stances;
+  const MERGE_PROMPT = `你是立场去重器。以下是同一场讨论里提取出的立场列表（JSON）。\n请把「语义相同、只是措辞不同」的立场合并成一条，其余原样保留。\n合并规则：text 取最清晰的一条；side 保持一致；evidence 取并集去重；evidence_score 取最高值。\n不要新增立场、不要改写含义。只输出一个 JSON 对象：{"stances":[{"text":"...","side":"支持/反对/中立","evidence":["..."],"evidence_score":1}]}\n\n立场列表：\n`;
+  try{
+    const key = getKey();
+    const resp = await fetch(LLM_ENDPOINT, {
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body: JSON.stringify({model:LLM_MODEL, messages:[{role:'user',content:MERGE_PROMPT+JSON.stringify(stances)}], temperature:0.1, stream:false})
+    });
+    if(!resp.ok) return stances;
+    const data = await resp.json();
+    const raw = data.choices[0].message.content;
+    const d = JSON.parse(stripFence(raw));
+    const merged = (d.stances||[]).filter(s=>s&&s.text).map(s=>({text:s.text, side:['支持','反对','中立'].includes(s.side)?s.side:'中立', evidence:Array.from(new Set(s.evidence||[])), evidence_score:s.evidence_score||1}));
+    if(!merged.length) return stances;
+    merged.sort((a,b)=>(b.evidence_score||1)-(a.evidence_score||1));
+    return merged.slice(0, MAX_STANCES);
+  }catch(e){
+    return stances;
+  }
+}
+
+// 完整聚类：长文本分块 → 逐块 LLM 聚类 → 字符合并 → 语义合并 → 谬误去重
+async function llmCluster(text){
+  const chunks = chunkTextJS(text);
+  let allStances = [], allFallacies = [], lastSummary = '';
+  for(const ch of chunks){
+    const d = await llmCall(ch);
+    allStances = allStances.concat(d.stances||[]);
+    allFallacies = allFallacies.concat(d.fallacies||[]);
+    if(d.summary) lastSummary = d.summary;
+  }
+  let stances = mergeStancesJS(allStances);
+  stances = await mergeStancesSemanticJS(stances);
+  const fallacies = mergeFallaciesJS(allFallacies);
+  const sup = stances.filter(s=>s.side==='支持').length;
+  const opp = stances.filter(s=>s.side==='反对').length;
+  const neu = stances.length - sup - opp;
+  const summary = chunks.length===1 ? lastSummary : `这场讨论共 ${stances.length} 个立场：${sup} 支持 / ${opp} 反对 / ${neu} 中立`;
+  return {stances, fallacies, summary};
+}
+
+const SIDE_MAP = {'支持':'support','反对':'oppose','中立':'middle','观望':'undecided'};
+
+function llmToViews(res){
+  const stances = (res.stances||[]).map((s,i)=>{
+    const stance = SIDE_MAP[s.side] || 'middle';
+    const x = stance==='support' ? 55+Math.random()*25 : stance==='oppose' ? -(55+Math.random()*25) : (Math.random()*20-10);
+    // 把全局 fallacies 里 quote 命中的那条挂到对应立场上
+    const fl = (res.fallacies||[]).filter(f=>s.text && f.quote && (s.text.includes(f.quote) || (s.evidence||[]).some(e=>e.includes(f.quote)))).map(f=>f.type);
+    return {stance, claim:(s.text||'').slice(0,80), evidence:Math.max(1,Math.min(5, Math.round(s.evidence_score||2))), x, fallacies:fl, source:'LLM 聚类 · 第'+(i+1)+'条', v:40+Math.random()*40};
+  });
+  return stances;
+}
+
+async function analyzeFree(){
+  const raw = document.getElementById('paste').value.trim();
+  if(!raw){ alert('请先粘贴一段讨论文本（每行一条观点/评论）。'); return; }
+  const lines = raw.split(/\n+/).map(s=>s.trim()).filter(s=>s.length>=6);
+  if(lines.length<2){ alert('有效观点太少，请至少粘贴 2 条（每行一条）。'); return; }
+
+  const llmOn = document.getElementById('llmMode').checked;
+  if(llmOn && getKey()){
+    document.getElementById('llmStatus').textContent = '⏳ LLM 聚类中……';
+    try{
+      const res = await llmCluster(lines.join('\n'));
+      const views = llmToViews(res);
+      if(views.length===0) throw new Error('LLM 返回了 0 条立场');
+      const fcount = {};
+      (res.fallacies||[]).forEach(f=>fcount[f.type]=(fcount[f.type]||0)+1);
+      const topF = Object.entries(fcount).sort((a,b)=>b[1]-a[1]).slice(0,2)
+        .map(e=>`出现最多的逻辑漏洞是「${e[0]}」（${e[1]} 条）。`).join('');
+      const cnt = {support:0,oppose:0,middle:0,undecided:0};
+      views.forEach(v=>cnt[v.stance]++);
+      const pitfalls = [
+        res.summary || '（LLM 未给出总结）',
+        topF || '未检测到明显共性谬误。',
+        `立场分布：支持 ${cnt.support} / 反对 ${cnt.oppose} / 中间 ${cnt.middle} / 观望 ${cnt.undecided}。`,
+        '本图由 DeepSeek 观点聚类生成（LLM 模式），仅呈现结构，不替你下结论。'
+      ];
+      renderData('自定义分析（LLM 聚类）', {desc:'由你粘贴的讨论文本经 DeepSeek 观点聚类生成。', views, pitfalls});
+      document.getElementById('detector-sec').style.display='grid';
+      document.getElementById('llmStatus').textContent = '✅ LLM 聚类完成（'+views.length+' 条立场）';
+      document.getElementById('llmStatus').style.color='var(--sup)';
+      return;
+    }catch(e){
+      console.warn('LLM 聚类失败，回退本地启发式：', e);
+      document.getElementById('llmStatus').textContent = '⚠ LLM 失败（'+String(e.message||e).slice(0,60)+'），已回退本地引擎';
+      document.getElementById('llmStatus').style.color='var(--mid)';
+      // 继续走下面的本地启发式
+    }
+  }
+  analyzeFreeLocal(lines, raw);
+}
+
+function analyzeFreeLocal(lines, raw){
+  const views = lines.slice(0,40).map((line,idx)=>{
+    const stance = stanceOf(line);
+    const fallacies = RULES.filter(r=>(line.match(r.re)||[]).length).map(r=>r.name);
+    let ev = 2;
+    if(/\d+%|\d+倍|\d+人|\d+亿|\d+万|20\d\d年|数据|统计|报告|研究/.test(line)) ev += 2;
+    if(/因为|所以|因此|导致|证据|实验|样本|对照/.test(line)) ev += 1;
+    if(/肯定|绝对|必然|一定|毫无疑问/.test(line)) ev -= 1;
+    if(fallacies.some(f=>["诉诸情感","人身攻击"].includes(f))) ev -= 1;
+    ev = Math.max(0, Math.min(5, ev));
+    const x = stance==="support" ? 55+Math.random()*25 : stance==="oppose" ? -(55+Math.random()*25) : (Math.random()*20-10);
+    return {stance, claim:line.slice(0,80), evidence:ev, x, fallacies, source:"粘贴文本 · 第"+(idx+1)+"条", v:40+Math.random()*40};
+  });
+  const fcount = {};
+  views.forEach(v=>v.fallacies.forEach(f=>fcount[f]=(fcount[f]||0)+1));
+  const topF = Object.entries(fcount).sort((a,b)=>b[1]-a[1]).slice(0,2)
+    .map(e=>`出现最多的逻辑漏洞是「${e[0]}」（${e[1]} 条），多为情绪化或非统计论证。`).join('');
+  const cnt = {support:0, oppose:0, middle:0, undecided:0};
+  views.forEach(v=>cnt[v.stance]++);
+  const pitfalls = [
+    topF || '样本观点未出现明显的共性谬误，但机器只能扫表层，请自行复核。',
+    `立场分布：支持 ${cnt.support} / 反对 ${cnt.oppose} / 中间 ${cnt.middle} / 观望 ${cnt.undecided} —— 注意是否存在「被两极情绪淹没的中间立场」。`,
+    '本图由本地启发式引擎自动生成（立场词库 + 证据打分 + 谬误规则），上线后接入 LLM 观点聚类会更准。'
+  ];
+  const d = {desc:'由你粘贴的讨论文本自动生成（本地启发式，非人工）。', views, pitfalls};
+  renderData('自定义分析', d);
+  document.getElementById('detector-sec').style.display='grid';
+}
+
+/* ================= 初始化 ================= */
+(function init(){
+  const chips = document.getElementById('chips');
+  Object.keys(DATA).forEach(k=>{
+    const c = document.createElement('span');
+    c.className='chip'; c.textContent=k;
+    c.onclick=()=>{ document.getElementById('topic').value=k; run(); };
+    chips.appendChild(c);
+  });
+  document.getElementById('topic').value = Object.keys(DATA)[0];
+  render(Object.keys(DATA)[0]);
+  document.getElementById('detector-sec').style.display='grid';
+})();
+</script>
+</body>
+</html>
