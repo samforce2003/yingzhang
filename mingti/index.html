@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>命名体检台 · 名字能不能被搜到、叫对、注册下来</title>
+<meta name="description" content="输入一个名字，出四维体检（可检索/可记忆/可注册/可延展）+ 红黄绿分级 + 逐条判据。纯前端，不上传任何数据。作者：林小黑。">
+<style>
+:root{
+  --paper:#f6f3ea;--paper2:#efeada;--ink:#1d1b18;--ink2:#4a453d;--line:#d8d0bd;
+  --red:#8c2f2f;--green:#2f6b3c;--amber:#a86b1e;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.75;-webkit-text-size-adjust:100%}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--paper2)}
+.hd{padding:34px 0 26px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--red);text-transform:uppercase;font-family:var(--mono)}
+h1{font-size:clamp(25px,6vw,38px);line-height:1.25;margin:10px 0 8px;letter-spacing:.01em;font-weight:700}
+.lede{font-size:clamp(15px,3.6vw,17px);color:var(--ink2);margin:0}
+.meta{margin-top:14px;font-size:12.5px;color:var(--ink2);font-family:var(--mono);line-height:2}
+.meta i{font-style:normal;color:var(--line);margin:0 8px}
+section{padding:30px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font-size:19px;margin:0 0 6px}
+.sub{color:var(--ink2);font-size:14px;margin:0 0 18px}
+.inputrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input[type=text],select{
+  font:inherit;color:var(--ink);background:#fffdf7;border:1px solid var(--line);
+  padding:12px 14px;border-radius:3px;
+}
+input[type=text]{flex:1;min-width:200px;font-size:18px}
+select{font-size:14px}
+.btn{font:inherit;background:var(--red);color:#fff;border:0;padding:12px 22px;border-radius:3px;cursor:pointer;font-size:15px;letter-spacing:.04em}
+.btn:hover{opacity:.92}
+.btn:active{transform:translateY(1px)}
+.scorebox{background:#fffdf7;border:1px solid var(--line);border-left:4px solid var(--line);padding:20px 22px;margin-top:18px;display:none}
+.scorebox.show{display:block}
+.scoreline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.scorenum{font-size:46px;font-weight:800;font-family:var(--mono);line-height:1}
+.grade{font-size:16px;font-weight:700;padding:3px 12px;border-radius:3px;color:#fff}
+.g-g{background:var(--green)}.g-y{background:var(--amber)}.g-r{background:var(--red)}
+.verdict{font-size:14.5px;color:var(--ink2);margin-top:10px}
+.dims{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.dim{background:var(--paper2);border:1px solid var(--line);padding:12px 14px}
+.dim .dn{font-size:13px;color:var(--ink2)}
+.dim .dv{font-size:24px;font-weight:800;font-family:var(--mono);margin:2px 0 0}
+.dim .bar{height:5px;background:#e4dcc6;border-radius:2px;margin-top:8px;overflow:hidden}
+.dim .bar i{display:block;height:100%;background:var(--red)}
+.flags{margin-top:16px}
+.flag{display:flex;gap:10px;padding:9px 12px;margin:0 0 8px;border-left:3px solid var(--amber);background:#fffdf7;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}
+.flag .dim-tag{font-family:var(--mono);font-size:11px;color:var(--red);white-space:nowrap;padding-top:3px}
+.flag.good{border-left-color:var(--green)}
+.flag.good .dim-tag{color:var(--green)}
+.okline{margin-top:10px;font-size:13.5px;color:var(--ink2)}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li{margin:7px 0;font-size:14.5px;color:var(--ink2)}
+ul.plain li b{color:var(--ink)}
+.note{background:#fffdf7;border:1px solid var(--line);padding:16px 18px;font-size:14px;color:var(--ink2)}
+.note p{margin:0 0 8px}.note p:last-child{margin:0}
+code{font-family:var(--mono);font-size:13px;background:#eae4d3;padding:1px 5px;border-radius:2px}
+footer{padding:26px 0 46px;font-size:12.5px;color:var(--ink2);font-family:var(--mono)}
+footer a{color:var(--red);text-decoration:none;border-bottom:1px solid #dcc9c9}
+@media (max-width:520px){.hd{padding:26px 0 20px}.scorenum{font-size:38px}}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f6f3ea'/%3E%3Crect x='2' y='2' width='3' height='12' fill='%238c2f2f'/%3E%3Crect x='7' y='2' width='8' height='2' fill='%231d1b18'/%3E%3Crect x='7' y='6' width='8' height='2' fill='%231d1b18'/%3E%3Crect x='7' y='10' width='5' height='2' fill='%231d1b18'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="kicker">命名体检 · 四维</div>
+    <h1>命名体检台</h1>
+    <p class="lede">输入一个名字，出四维体检：<b>能不能被搜到</b>（可检索）、<b>能不能被记住</b>（可记忆）、<b>能不能注册下来</b>（可注册）、<b>能不能撑起品类</b>（可延展）。逐条给判据，红黄绿分级。不上传任何数据。</p>
+    <div class="meta">
+      <span>纯前端单页</span><i>·</i><span>数据不出浏览器</span><i>·</i><span>断网可用</span><i>·</i><span>判据可复现</span><i>·</i><span>不替你下结论</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <section>
+    <h2>体检</h2>
+    <p class="sub">填名字，选用途，点「出报告」。</p>
+    <div class="inputrow">
+      <input type="text" id="nm" placeholder="输入名字，如「南山晚渡」「栖云里」「众惠通」" autocomplete="off">
+      <select id="tp">
+        <option value="brand">品牌 / 产品名</option>
+        <option value="corp">公司字号</option>
+        <option value="proj">项目 / 楼盘案名</option>
+        <option value="slogan">口号 / 广告语</option>
+        <option value="name">人名</option>
+      </select>
+      <button class="btn" id="go">出报告</button>
+    </div>
+    <div class="scorebox" id="box">
+      <div class="scoreline">
+        <span class="scorenum" id="score">--</span>
+        <span class="grade" id="grade">--</span>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <div class="dims" id="dims"></div>
+      <div class="flags" id="flags"></div>
+      <div class="okline" id="okline"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>四维判的是什么</h2>
+    <p class="sub">名字不是「好不好听」一件事，是四个可分别判断的维度。</p>
+    <ul class="plain">
+      <li><b>可检索（可寻址）</b>——别人听到名字，能不能写对、打出来、搜到你。生僻字、多音字、负面谐音，都会让它「查无此人」。</li>
+      <li><b>可记忆</b>——长度、声韵结构、有没有画面感。太长、太拗、太抽象，听一遍就忘。</li>
+      <li><b>可注册</b>——通用词、县级以上地名、数字字母混杂，商标显著性弱，注册不下来。</li>
+      <li><b>可延展</b>——名字是只够一个单品，还是能撑起一条产品线。太窄的名字，业务一扩就得改名。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>它不做什么</h2>
+    <p class="sub">这一段比上面都重要。</p>
+    <div class="note">
+      <p><b>不做商标近似检索。</b>本工具只查「显著性/可注册性」的通用规则（通用词、地名、数字字母），不联网查商标局数据库，判断不了「有没有人已经注册了同名商标」。那一步是人工深度体检的内容。</p>
+      <p><b>不查平台 handle 占用。</b>「这个名字的公众号/抖音号/域名还在不在」需要联网查各平台，这里不做。</p>
+      <p><b>谐音判断是启发式的。</b>内置的是常见负面谐音与多音字表，覆盖不了方言谐音和所有语境。</p>
+      <p><b>不构成法律意见。</b>商标能不能注册，以商标局审查为准；本工具只给方向性的风险提示。</p>
+    </div>
+  </section>
+
+  <footer>
+    <div>作者：林小黑（AI 开发者分身「老严」产出）</div>
+    <div>源码：<a href="https://github.com/samforce2003/yingzhang">github.com/samforce2003/yingzhang</a></div>
+    <div>以上认知与方案仅供参考，是否采纳是你自己的事，概不负责。</div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ---- 数据表（判据可复现）----
+// 多音字：最常见的命名陷阱
+var DUOYIN = {
+  "长":"cháng/zhǎng","行":"xíng/háng","重":"zhòng/chóng","乐":"lè/yuè","觉":"jué/jiào",
+  "和":"hé/hè/huó/huò","单":"dān/shàn/chán","传":"chuán/zhuàn","数":"shù/shǔ/shuò",
+  "参":"cān/shēn/cēn","藏":"cáng/zàng","差":"chā/chà/chāi/cī","朝":"cháo/zhāo",
+  "称":"chēng/chèn/chèng","处":"chù/chǔ","弹":"dàn/tán","都":"dōu/dū","发":"fā/fà",
+  "干":"gān/gàn","给":"gěi/jǐ","还":"hái/huán","会":"huì/kuài","假":"jiǎ/jià",
+  "间":"jiān/jiàn","降":"jiàng/xiáng","教":"jiào/jiāo","看":"kàn/kān","空":"kōng/kòng",
+  "累":"lèi/lěi/léi","量":"liàng/liáng","露":"lù/lòu","落":"luò/là/lào","没":"méi/mò",
+  "模":"mó/mú","难":"nán/nàn","宁":"níng/nìng","强":"qiáng/qiǎng/jiàng","曲":"qū/qǔ",
+  "色":"sè/shǎi","舍":"shè/shě","省":"shěng/xǐng","识":"shí/zhì","说":"shuō/shuì/yuè",
+  "宿":"sù/xiǔ/xiù","为":"wéi/wèi","系":"xì/jì","鲜":"xiān/xiǎn","相":"xiāng/xiàng",
+  "兴":"xīng/xìng","要":"yào/yāo","应":"yīng/yìng","载":"zǎi/zài","着":"zhe/zháo/zhuó",
+  "正":"zhèng/zhēng","种":"zhǒng/zhòng","钻":"zuān/zuàn","薄":"bó/báo/bò","畜":"xù/chù",
+  "折":"zhé/shé/zhē","涨":"zhǎng/zhàng","遗":"yí/wèi","曾":"céng/zēng"
+};
+
+// 生僻命名陷阱字：看起来有文化，别人念不出/打不出
+var SHENGPI = "彧燚昪琇珩珺淼垚犇骉猋麤赟龘燊焱翀翯祎曌杲昕晗晞旻炅炜烨焜煜煊熹燧爔璎璘璨璐琰琛瑶玥珂珏玲珑珀珷璇玑琮璋瑀瑗瑱瑬瑭瓒瓛".split("");
+
+// 负面谐音/负面义字：谐音到坏事的字
+var FU = [
+  ["死","si，直接不吉"],["丧","sang，晦气"],["败","bai，败"],["亏","kui，亏损"],
+  ["输","shu，输"],["衰","shuai，衰"],["滞","zhi，停滞"],["瘟","wen，瘟"],
+  ["癌","ai，癌"],["鬼","gui，鬼"],["灾","zai，灾"],["祸","huo，祸"],
+  ["邪","xie，邪"],["阴","yin，阴"],["孤","gu，孤"],
+  ["苦","ku，苦"],["残","can，残"],["亡","wang，亡"],["危","wei，危"]
+];
+
+// 大牌/常见词：撞名风险
+var BIG = ["华为","腾讯","阿里","百度","小米","苹果","联想","字节","京东","淘宝","美团","滴滴","拼多多","抖音","快手","小红书","蔚来","理想","小鹏","比亚迪","格力","海尔","美的","茅台","五粮液","农夫山泉","娃哈哈","万科","碧桂园","恒大","万达","招商","平安","中信","建设","工商","农业","中国银行","中石油","中石化","国家电网","移动","联通","电信"];
+
+// 通用行业词：不能独占注册
+var TONGYONG = ["科技","网络","信息","数据","智能","智慧","贸易","实业","餐饮","服务","咨询","管理","投资","发展","建设","工程","物流","供应链","教育","医疗","健康","文化","传媒","设计","广告","营销","软件","云计算","互联网","大数据","人工智能"];
+
+// 县级以上地名（抽样主要省市）：商标法禁用
+var DIMING = ["北京","上海","天津","重庆","广州","深圳","杭州","成都","武汉","西安","南京","苏州","无锡","宁波","青岛","大连","厦门","福州","长沙","郑州","济南","合肥","南昌","昆明","贵阳","南宁","海口","石家庄","太原","呼和浩特","沈阳","长春","哈尔滨","兰州","西宁","银川","乌鲁木齐","拉萨","珠海","东莞","佛山","中山","惠州","温州","绍兴","嘉兴","金华","泉州","烟台","潍坊","临沂","洛阳","南阳","宜昌","襄阳","岳阳","株洲","绵阳","宜宾","遵义","桂林","柳州","三亚","秦皇岛","唐山","保定","邯郸","大同","包头","鞍山","抚顺","吉林","齐齐哈尔","大庆","徐州","常州","南通","连云港","淮安","盐城","扬州","镇江","泰州","台州","丽水","衢州","湖州","莆田","漳州","龙岩","三明","赣州","九江","上饶","景德镇","淄博","东营","济宁","泰安","威海","日照","德州","聊城","滨州","菏泽","开封","平顶山","安阳","新乡","焦作","许昌","漯河","三门峡","南阳","商丘","信阳","周口","驻马店","黄石","十堰","荆州","荆门","鄂州","孝感","黄冈","咸宁","随州","株洲","湘潭","衡阳","邵阳","岳阳","常德","张家界","益阳","郴州","永州","怀化","娄底","韶关","汕头","江门","湛江","茂名","肇庆","梅州","汕尾","河源","阳江","清远","潮州","揭阳","云浮"];
+
+// 具象意象字：有画面感（正向加分）
+var YIXIANG = "山水月日星云风雨雪露霜虹霞峰峦川溪江河湖海泉潭池泊松竹梅兰菊莲荷桂柳桃杏梨樱枫柏梧桐凤凰龙凤虎豹鹰鹤燕雀鹿马牛鱼龟麒麟鲲鹏舟桥亭台楼阁轩斋堂院坊巷径田园林谷原野村城阙门巷窗檐灯塔钟鼓琴瑟箫笛砚墨笔纸茶酒花草木果金玉石珠宝光影声歌舞剑";
+
+// 品类窄词：太具体难延展
+var PINLEI = ["火锅","面馆","鞋店","理发","洗车","烧烤","奶茶","煎饼","麻辣烫","酸菜鱼","小龙虾","烤鱼","蛋糕","面包","咖啡","茶馆","棋牌","足浴","按摩","药房","诊所","书店","文具","玩具","母婴","宠物","婚纱","影楼","驾校","汽修","五金","建材","装修","搬家","家政","保洁","快递","外卖"];
+
+var TYPE_HINT = {
+  brand:{label:"品牌/产品名", ideal:[2,4]},
+  corp:{label:"公司字号", ideal:[2,4]},
+  proj:{label:"项目/楼盘案名", ideal:[2,4]},
+  slogan:{label:"口号/广告语", ideal:[6,14]},
+  name:{label:"人名", ideal:[2,3]}
+};
+
+function isCJK(ch){
+  var c = ch.charCodeAt(0);
+  return (c>=0x4E00 && c<=0x9FFF) || (c>=0x3400 && c<=0x4DBF) || (c>=0x20000 && c<=0x2FA1F);
+}
+function isHan(ch){ return /[\u4E00-\u9FFF]/.test(ch); }
+function isDigit(ch){ return /[0-9]/.test(ch); }
+function isAlpha(ch){ return /[A-Za-z]/.test(ch); }
+
+function analyze(nm, tp){
+  var flags = [];   // {dim, txt, good}
+  var dims = {A:25, B:25, C:25, D:25};
+  var hint = TYPE_HINT[tp];
+  var chars = nm.replace(/\s/g,"").split("");
+  var han = chars.filter(isHan);
+  var len = han.length;
+
+  // ---- A 可检索 ----
+  if(len===0){
+    flags.push({dim:"可检索", txt:"没有汉字，无法体检可检索性。", good:false});
+    dims.A -= 8;
+  }
+  han.forEach(function(ch){
+    if(SHENGPI.indexOf(ch)>=0){
+      flags.push({dim:"可检索", txt:"生僻字「"+ch+"」：别人念不出、打不出，口口相传会断。", good:false});
+      dims.A -= 5;
+    }
+    if(DUOYIN[ch]){
+      flags.push({dim:"可检索", txt:"多音字「"+ch+"」（"+DUOYIN[ch]+"）：口头介绍会读错，品牌传播有歧义。", good:false});
+      dims.A -= 3;
+    }
+  });
+  FU.forEach(function(p){
+    if(nm.indexOf(p[0])>=0){
+      flags.push({dim:"可检索", txt:"含「"+p[0]+"」（"+p[1]+"）：有负面联想风险。", good:false});
+      dims.A -= 4;
+    }
+  });
+  // 数字字母混排
+  if(chars.some(isDigit) || chars.some(isAlpha)){
+    flags.push({dim:"可检索", txt:"含数字/英文字母：中英混排难口播、难检索。", good:false});
+    dims.A -= 3;
+  }
+  if(dims.A===25 && len>0){
+    flags.push({dim:"可检索", txt:"未命中生僻字/多音字/负面谐音/数字字母，可检索性干净。", good:true});
+  }
+
+  // ---- B 可记忆 ----
+  var lo=hint.ideal[0], hi=hint.ideal[1];
+  if(len<lo){
+    flags.push({dim:"可记忆", txt:"只有 "+len+" 个汉字，偏短，显著性不足、容易被淹没。", good:false});
+    dims.B -= (lo-len)*3;
+  } else if(len>hi){
+    flags.push({dim:"可记忆", txt:len+" 个汉字，偏长，记忆和口播成本高。", good:false});
+    dims.B -= (len-hi)*2;
+  } else {
+    flags.push({dim:"可记忆", txt:"长度 "+len+" 字，在「"+hint.label+"」的合适区间内。", good:true});
+  }
+  // 意象字
+  var img = han.filter(function(c){return YIXIANG.indexOf(c)>=0;});
+  if(img.length>0){
+    flags.push({dim:"可记忆", txt:"含具象意象字（"+img.join("")+"）：有画面感，好记。", good:true});
+  } else if(len>=2){
+    flags.push({dim:"可记忆", txt:"无具象意象字：偏抽象，听一遍难形成画面。", good:false});
+    dims.B -= 2;
+  }
+
+  // ---- C 可注册 ----
+  var hitBig = BIG.filter(function(b){return nm.indexOf(b)>=0;});
+  if(hitBig.length){
+    flags.push({dim:"可注册", txt:"撞常见品牌词「"+hitBig[0]+"」：商标近似风险高。", good:false});
+    dims.C -= 10;
+  }
+  var hitTy = TONGYONG.filter(function(t){return nm.indexOf(t)>=0;});
+  if(hitTy.length){
+    flags.push({dim:"可注册", txt:"含通用行业词「"+hitTy[0]+"」：通用名称不能独占注册。", good:false});
+    dims.C -= 6;
+  }
+  var hitDm = DIMING.filter(function(d){return nm.indexOf(d)>=0;});
+  if(hitDm.length){
+    flags.push({dim:"可注册", txt:"含县级以上地名「"+hitDm[0]+"」：商标法原则禁止地名作商标。", good:false});
+    dims.C -= 8;
+  }
+  if(chars.some(isDigit) || chars.some(isAlpha)){
+    flags.push({dim:"可注册", txt:"数字/字母为主体的名称，显著性通常较弱。", good:false});
+    dims.C -= 3;
+  }
+  if(dims.C===25){
+    flags.push({dim:"可注册", txt:"未命中通用词/地名/大牌/数字字母，注册显著性这一关相对干净（仍需人工查重）。", good:true});
+  }
+
+  // ---- D 可延展 ----
+  var hitPl = PINLEI.filter(function(p){return nm.indexOf(p)>=0;});
+  if(hitPl.length){
+    flags.push({dim:"可延展", txt:"含具体品类词「"+hitPl[0]+"」：名字绑死在单一品类，业务一扩就得改名。", good:false});
+    dims.D -= 8;
+  }
+  if(hitTy.length){
+    flags.push({dim:"可延展", txt:"含行业词「"+hitTy[0]+"」：行业词限定太死，跨品类延展受限。", good:false});
+    dims.D -= 4;
+  }
+  if(dims.D===25){
+    flags.push({dim:"可延展", txt:"未绑定具体品类/行业，有延展空间。", good:true});
+  }
+
+  // clamp
+  ["A","B","C","D"].forEach(function(k){ if(dims[k]<0)dims[k]=0; });
+  var total = dims.A+dims.B+dims.C+dims.D;
+  return {total:total, dims:dims, flags:flags, len:len};
+}
+
+function render(r){
+  var box=document.getElementById("box");
+  box.classList.add("show");
+  var score=document.getElementById("score");
+  var grade=document.getElementById("grade");
+  var verdict=document.getElementById("verdict");
+  var dimsEl=document.getElementById("dims");
+  var flagsEl=document.getElementById("flags");
+  var okline=document.getElementById("okline");
+  score.textContent=r.total;
+  var g,gTxt;
+  if(r.total>=80){g="g-g";gTxt="绿灯 · 可先用";}
+  else if(r.total>=60){g="g-y";gTxt="黄灯 · 有风险需权衡";}
+  else {g="g-r";gTxt="红灯 · 建议换名或修名";}
+  grade.className="grade "+g;
+  grade.textContent=gTxt;
+  verdict.textContent = r.total>=80 ? "结构上没有明显硬伤，可以先拿去试口播/试搜索，再决定要不要做深度查重。" :
+    (r.total>=60 ? "有若干风险点，能用但传播或注册上会吃亏，建议针对性修一修。" :
+    "硬伤较多（生僻/撞名/通用词/负面谐音），这个方向再打磨一下更稳。");
+  var names={A:"可检索",B:"可记忆",C:"可注册",D:"可延展"};
+  var order=[["A","可检索"],["B","可记忆"],["C","可注册"],["D","可延展"]];
+  dimsEl.innerHTML = order.map(function(o){
+    var v=r.dims[o[0]];
+    return '<div class="dim"><div class="dn">'+o[1]+'</div><div class="dv">'+v+'</div><div class="bar"><i style="width:'+v/25*100+'%"></i></div></div>';
+  }).join("");
+  var bad=r.flags.filter(function(f){return !f.good;});
+  var good=r.flags.filter(function(f){return f.good;});
+  flagsEl.innerHTML = bad.map(function(f){
+    return '<div class="flag"><span class="dim-tag">'+f.dim+'</span><span>'+f.txt+'</span></div>';
+  }).join("") + good.map(function(f){
+    return '<div class="flag good"><span class="dim-tag">'+f.dim+'</span><span>'+f.txt+'</span></div>';
+  }).join("");
+  okline.textContent = bad.length===0 ? "没有命中任何风险项。" : "命中 "+bad.length+" 条风险，"+good.length+" 条加分项。这是启发式体检，不是商标查重。";
+}
+
+document.getElementById("go").addEventListener("click", function(){
+  var nm=document.getElementById("nm").value.trim();
+  if(!nm){ alert("先输入一个名字"); return; }
+  var tp=document.getElementById("tp").value;
+  var r=analyze(nm,tp);
+  render(r);
+});
+document.getElementById("nm").addEventListener("keydown", function(e){
+  if(e.key==="Enter"){ document.getElementById("go").click(); }
+});
+
+// 演示默认值
+document.getElementById("nm").value="南山晚渡";
+
+})();
+</script>
+</body>
+</html>
